@@ -70,4 +70,45 @@ class WordleGameTest {
         assertTrue(game.isGameOver());
         assertFalse(game.isWon());
     }
+
+    @Test
+    void winsOnLastAttemptAndRejectsFurtherMoves() throws WordleGameException {
+        for (int i = 0; i < 5; i++) {
+            game.makeMove("гонец");
+        }
+        game.makeMove("ГЕРОЙ");
+        assertTrue(game.isWon());
+        assertEquals(0, game.getRemainingAttempts());
+        try {
+            game.makeMove("герой");
+            fail("Игра уже завершена");
+        } catch (IllegalStateException e) {
+            assertEquals(0, game.getRemainingAttempts());
+        }
+    }
+
+    @Test
+    void invalidCharactersDoNotSpendAttempts() {
+        for (String input : List.of("12345", "hello", "кошка!", "а-б-в")) {
+            try {
+                game.makeMove(input);
+                fail("Недопустимый ввод: " + input);
+            } catch (WordleGameException e) {
+                assertFalse(e instanceof WordNotFoundInDictionary);
+                assertEquals(6, game.getRemainingAttempts());
+            }
+        }
+    }
+
+    @Test
+    void hintsRespectAllPreviousGuesses() throws WordleGameException {
+        PrintWriter log = new PrintWriter(System.out, true);
+        WordleDictionary words = new WordleDictionary(List.of("кошка", "каска", "маска", "ласка"), log);
+        WordleGame round = new WordleGame(words, log, "ласка");
+        round.makeMove("кошка");
+        round.makeMove("маска");
+        assertEquals("ласка", round.getHint());
+        round.makeMove(round.getHint());
+        assertTrue(round.isWon());
+    }
 }

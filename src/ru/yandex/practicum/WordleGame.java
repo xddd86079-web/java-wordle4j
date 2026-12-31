@@ -2,15 +2,13 @@ package ru.yandex.practicum;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Iterator;
 import java.util.List;
 
 public class WordleGame {
     private final WordleDictionary dictionary;
     private final PrintWriter log;
     private final String answer;
-    private final List<String> candidates = new ArrayList<>();
+    private List<String> candidates = new ArrayList<>();
     private int remainingAttempts = 6;
     private boolean won;
 
@@ -44,13 +42,14 @@ public class WordleGame {
         remainingAttempts--;
         won = answer.equals(guess);
         if (!won) {
-            Iterator<String> iterator = candidates.iterator();
-            while (iterator.hasNext()) {
-                String candidate = iterator.next();
-                if (!compareWords(candidate, guess).equals(feedback)) {
-                    iterator.remove();
+            // Возможный ответ должен дать ту же разметку на каждый сыгранный ход.
+            List<String> matches = new ArrayList<>();
+            for (String candidate : candidates) {
+                if (compareWords(candidate, guess).equals(feedback)) {
+                    matches.add(candidate);
                 }
             }
+            candidates = matches;
             if (candidates.isEmpty()) {
                 throw new IllegalStateException("После хода не осталось возможных ответов");
             }
@@ -66,13 +65,13 @@ public class WordleGame {
     }
 
     static String compareWords(String answer, String guess) {
-        char[] result = new char[answer.length()];
-        Arrays.fill(result, '-');
+        StringBuilder result = new StringBuilder("-----");
+        // После точных совпадений считаем только ещё свободные буквы.
         int[] available = new int[32];
 
         for (int i = 0; i < answer.length(); i++) {
             if (answer.charAt(i) == guess.charAt(i)) {
-                result[i] = '+';
+                result.setCharAt(i, '+');
             } else {
                 available[answer.charAt(i) - 'а']++;
             }
@@ -80,13 +79,13 @@ public class WordleGame {
 
         for (int i = 0; i < guess.length(); i++) {
             int letter = guess.charAt(i) - 'а';
-            if (result[i] != '+' && available[letter] > 0) {
-                result[i] = '^';
+            if (result.charAt(i) != '+' && available[letter] > 0) {
+                result.setCharAt(i, '^');
                 available[letter]--;
             }
         }
 
-        return new StringBuilder().append(result).toString();
+        return result.toString();
     }
 
     public int getRemainingAttempts() {
